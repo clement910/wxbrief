@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WXBrief · ESKN / ESSB</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;500&family=Literata:wght@300;400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#f5f2eb; --bg2:#ede9e0; --bg3:#e4dfd4;
+  --ink:#1c1a16; --ink2:#4a453e; --ink3:#918c84;
+  --amber:#a85c08; --amber-l:#fdf1e0;
+  --green:#286038; --green-l:#e5f2e9;
+  --red:#a52020; --red-l:#fce8e8;
+  --blue:#1a3f7a; --blue-l:#e8eef8;
+  --border:rgba(28,26,22,0.13); --border2:rgba(28,26,22,0.07);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{background:var(--bg);}
+body{background:var(--bg);color:var(--ink);font-family:'Literata',Georgia,serif;font-weight:300;min-height:100vh;padding-bottom:60px;}
+
+.mast{border-bottom:2.5px solid var(--ink);padding:18px 32px 13px;display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:10px;}
+.logo{font-family:'Bebas Neue',sans-serif;font-size:46px;letter-spacing:5px;line-height:1;color:var(--ink);}
+.logo em{color:var(--amber);font-style:normal;}
+.mast-sub{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--ink3);text-transform:uppercase;margin-top:4px;}
+.mast-right{text-align:right;}
+#clock{font-family:'IBM Plex Mono',monospace;font-size:20px;font-weight:500;letter-spacing:2px;color:var(--ink);}
+#dateline{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--ink3);margin-top:2px;letter-spacing:1px;}
+
+.tab-bar{display:flex;background:var(--bg2);border-bottom:1px solid var(--border);padding:0 32px;}
+.tab{font-family:'Bebas Neue',sans-serif;font-size:19px;letter-spacing:3px;padding:11px 22px 9px;cursor:pointer;color:var(--ink3);border-bottom:3px solid transparent;transition:color .15s,border-color .15s;user-select:none;}
+.tab:hover{color:var(--ink);}
+.tab.active{color:var(--amber);border-bottom-color:var(--amber);}
+.tab-sub{font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:1px;display:block;color:var(--ink3);margin-top:0;}
+.tab.active .tab-sub{color:var(--amber);opacity:.7;}
+
+.panel{display:none;}
+.panel.active{display:block;}
+
+.sbar{background:var(--ink);padding:10px 32px;display:flex;align-items:center;gap:20px;flex-wrap:wrap;}
+.sbar-icao{font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:4px;color:#fff;}
+.sbar-name{font-family:'IBM Plex Mono',monospace;font-size:12px;color:#fff;}
+.sbar-coords{font-family:'IBM Plex Mono',monospace;font-size:9px;color:rgba(255,255,255,0.38);margin-top:1px;}
+.sbar-meta{font-family:'IBM Plex Mono',monospace;font-size:9px;color:rgba(255,255,255,0.35);margin-left:auto;text-align:right;line-height:1.9;}
+.sbar-meta a{color:rgba(255,255,255,0.4);text-decoration:none;}
+.sbar-meta a:hover{color:rgba(255,255,255,.75);}
+
+.main{max-width:1080px;margin:0 auto;padding:22px 32px 0;}
+
+.verdict{display:flex;align-items:center;gap:12px;padding:10px 16px;border-radius:2px;margin-bottom:18px;border-left:4px solid;}
+.verdict.marginal{background:var(--amber-l);border-color:var(--amber);}
+.verdict.go{background:var(--green-l);border-color:var(--green);}
+.verdict.nogo{background:var(--red-l);border-color:var(--red);}
+.vdot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+.marginal .vdot{background:var(--amber);}
+.go .vdot{background:var(--green);}
+.nogo .vdot{background:var(--red);}
+.vlabel{font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:2px;}
+.marginal .vlabel{color:var(--amber);}
+.go .vlabel{color:var(--green);}
+.nogo .vlabel{color:var(--red);}
+.vsub{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink2);}
+
+.stats{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--border);border:1px solid var(--border);margin-bottom:18px;}
+@media(max-width:760px){.stats{grid-template-columns:repeat(4,1fr);}}
+@media(max-width:460px){.stats{grid-template-columns:repeat(2,1fr);}}
+.stat{background:var(--bg);padding:10px 10px;}
+.slabel{font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:2px;text-transform:uppercase;color:var(--ink3);margin-bottom:4px;}
+.sval{font-family:'Bebas Neue',sans-serif;font-size:26px;line-height:1;color:var(--ink);}
+.sval.sm{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:500;line-height:1.5;margin-top:2px;}
+.sunit{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--ink3);margin-top:2px;}
+.wind-pair{display:flex;align-items:baseline;gap:2px;line-height:1;}
+.ws{font-family:'Bebas Neue',sans-serif;font-size:26px;color:var(--amber);}
+.wsep{font-family:'IBM Plex Mono',monospace;font-size:16px;color:var(--ink3);padding:0 2px;}
+.wd{font-family:'Bebas Neue',sans-serif;font-size:26px;color:var(--ink);}
+.c-amber{color:var(--amber);} .c-green{color:var(--green);} .c-red{color:var(--red);}
+
+.raw{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink2);background:var(--bg2);border:1px solid var(--border2);border-left:2.5px solid var(--amber);padding:8px 12px;margin-bottom:6px;line-height:1.9;}
+.raw.taf{border-left-color:var(--blue);}
+.rtag{font-size:8px;letter-spacing:2px;color:var(--ink3);text-transform:uppercase;margin-bottom:2px;}
+
+.grid-main{display:grid;grid-template-columns:1fr 290px;gap:18px;margin-top:18px;align-items:start;}
+@media(max-width:760px){.grid-main{grid-template-columns:1fr;}}
+
+.card{background:var(--bg);border:1px solid var(--border);padding:16px 18px;border-radius:2px;margin-bottom:14px;}
+.card:last-child{margin-bottom:0;}
+.ctitle{font-family:'Bebas Neue',sans-serif;font-size:12px;letter-spacing:3px;color:var(--ink3);margin-bottom:10px;display:flex;align-items:center;gap:10px;}
+.ctitle::after{content:'';flex:1;height:1px;background:var(--border);}
+.bp{font-size:13.5px;line-height:1.85;color:var(--ink);margin-bottom:10px;}
+.bp:last-child{margin-bottom:0;}
+
+.spread-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:4px;}
+.spread-item{text-align:center;padding:8px 6px;border-radius:2px;}
+.spread-item.warn{background:var(--red-l);}
+.spread-item.caution{background:var(--amber-l);}
+.spread-item.ok{background:var(--green-l);}
+.spread-big{font-family:'Bebas Neue',sans-serif;font-size:32px;line-height:1;}
+.spread-item.warn .spread-big{color:var(--red);}
+.spread-item.caution .spread-big{color:var(--amber);}
+.spread-item.ok .spread-big{color:var(--green);}
+.spread-lbl{font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:1px;color:var(--ink3);margin-top:3px;text-transform:uppercase;}
+.spread-note{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink2);margin-top:10px;line-height:1.7;}
+
+.trow{display:flex;gap:8px;align-items:baseline;padding:5px 0;border-bottom:1px solid var(--border2);}
+.trow:last-child{border-bottom:none;}
+.ttime{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--amber);width:78px;flex-shrink:0;}
+.tdesc{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink2);line-height:1.5;}
+.tprob{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--red);background:var(--red-l);padding:1px 5px;border-radius:2px;margin-right:3px;}
+.ttempo{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--blue);background:var(--blue-l);padding:1px 5px;border-radius:2px;margin-right:3px;}
+
+/* RUNWAY CARD */
+.rwy-card{background:var(--bg2);border:1px solid var(--border);padding:14px;border-radius:2px;margin-bottom:14px;}
+.rwy-title{font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:2px;color:var(--ink3);text-transform:uppercase;margin-bottom:10px;}
+.rwy-canvas-wrap{display:flex;justify-content:center;}
+.rwy-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;}
+.rs{text-align:center;}
+.rs-label{font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:1px;color:var(--ink3);text-transform:uppercase;}
+.rs-val{font-family:'Bebas Neue',sans-serif;font-size:24px;line-height:1.1;}
+.rs-unit{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--ink3);}
+.rwy-verdict{font-family:'IBM Plex Mono',monospace;font-size:10px;margin-top:10px;padding:6px 10px;border-radius:2px;text-align:center;}
+.rwy-verdict.ok{background:var(--green-l);color:var(--green);}
+.rwy-verdict.mod{background:var(--amber-l);color:var(--amber);}
+
+.swc-card{background:var(--bg2);border:1px solid var(--border);padding:14px;border-radius:2px;margin-bottom:14px;}
+.swc-title{font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:2px;color:var(--ink3);text-transform:uppercase;margin-bottom:8px;}
+.swc-link-btn{display:block;width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:2px;padding:10px;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--blue);text-decoration:none;margin-bottom:8px;transition:background .15s;}
+.swc-link-btn:hover{background:var(--blue-l);}
+.swc-img-wrap{background:var(--bg3);border:1px solid var(--border2);border-radius:2px;overflow:hidden;min-height:70px;display:flex;align-items:center;justify-content:center;}
+.swc-img-wrap img{width:100%;display:block;}
+.swc-fallback{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--ink3);text-align:center;padding:12px 8px;line-height:1.7;display:none;}
+.swc-note{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--ink3);margin-top:6px;line-height:1.6;}
+
+.outlook{background:var(--bg2);border:1px solid var(--border);border-top:3px solid var(--ink);padding:16px 18px;border-radius:2px;margin-top:18px;}
+.outlook-title{font-family:'Bebas Neue',sans-serif;font-size:14px;letter-spacing:3px;color:var(--ink);margin-bottom:10px;}
+.outlook-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+@media(max-width:600px){.outlook-grid{grid-template-columns:1fr;}}
+.op-label{font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:2px;color:var(--ink3);text-transform:uppercase;margin-bottom:5px;padding-bottom:4px;border-bottom:1px solid var(--border);}
+.op-text{font-size:13px;line-height:1.85;color:var(--ink2);}
+
+.footer{max-width:1080px;margin:22px auto 0;padding:11px 32px;border-top:1px solid var(--border);font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--ink3);display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;}
+.footer a{color:var(--ink3);text-decoration:none;}
+.footer a:hover{color:var(--amber);}
+</style>
+</head>
+<body>
+
+<div class="mast">
+  <div>
+    <div class="logo">WX<em>BRIEF</em></div>
+    <div class="mast-sub">Pilot's meteorological report · LFV AROWeb · Trosa Flygfält RWY 12/30</div>
+  </div>
+  <div class="mast-right">
+    <div id="clock">--:--:--</div>
+    <div id="dateline">--</div>
+  </div>
+</div>
+
+<div class="tab-bar">
+  <div class="tab active" id="tab-eskn" onclick="showTab('eskn',this)">ESKN<span class="tab-sub">Stockholm Skavsta</span></div>
+  <div class="tab" id="tab-essb" onclick="showTab('essb',this)">ESSB<span class="tab-sub">Stockholm Bromma</span></div>
+</div>
+
+<!-- ═══════════════════════════════════════════════ ESKN ═══════ -->
+<div class="panel active" id="panel-eskn">
+  <div class="sbar">
+    <div>
+      <div class="sbar-icao">ESKN</div>
+      <div class="sbar-name">Stockholm Skavsta · Nyköping</div>
+      <div class="sbar-coords">58°11'N 016°54'E · Elev 140 ft</div>
+    </div>
+    <div class="sbar-meta">
+      OBS 1020Z · TAF 0830Z · 28 Mar 2026<br>
+      <a href="https://aro.lfv.se/Links/Link/ViewLink?TorLinkId=314&type=MET" target="_blank">METAR</a> ·
+      <a href="https://aro.lfv.se/Links/Link/ViewLink?TorLinkId=315&type=MET" target="_blank">TAF</a> ·
+      <a href="https://aro.lfv.se/Links/Link/ViewLink?TorLinkId=229&type=MET" target="_blank">SWC</a>
+    </div>
+  </div>
+  <div class="main">
+    <div class="verdict marginal"><div class="vdot"></div><div class="vlabel">Marginal VFR</div><div class="vsub">— ceiling 1 400 ft · T/D spread 1° · fog likely from 1800Z · land before noon</div></div>
+    <div class="stats">
+      <div class="stat"><div class="slabel">Wind</div><div class="wind-pair"><span class="ws">9</span><span class="wsep">/</span><span class="wd">190</span></div><div class="sunit">kt / °mag</div></div>
+      <div class="stat"><div class="slabel">Visibility</div><div class="sval c-green">9999</div><div class="sunit">metres</div></div>
+      <div class="stat"><div class="slabel">Ceiling</div><div class="sval c-red">1 400</div><div class="sunit">ft SCT · BKN 1 800</div></div>
+      <div class="stat"><div class="slabel">Temp</div><div class="sval">4</div><div class="sunit">°C OAT</div></div>
+      <div class="stat"><div class="slabel">Dew Point</div><div class="sval c-amber">3</div><div class="sunit">°C</div></div>
+      <div class="stat"><div class="slabel">QNH</div><div class="sval">1011</div><div class="sunit">hPa</div></div>
+      <div class="stat"><div class="slabel">Present Wx</div><div class="sval sm">NIL</div><div class="sunit">no precip</div></div>
+    </div>
+    <div class="raw"><div class="rtag">METAR</div>ESKN 281020Z 19009KT 9999 SCT014 BKN018 04/03 Q1011</div>
+    <div class="raw taf"><div class="rtag">TAF</div>ESKN 280830Z 2809/2909 17008KT 9999 -RA SCT025 PROB40 2811/2814 BKN014 PROB40 2816/2818 4800 -RA BR BKN012 TEMPO 2818/2905 2400 BR TEMPO 2905/2909 BKN004</div>
+
+    <div class="grid-main">
+      <div>
+        <div class="card">
+          <div class="ctitle">Instructor briefing · CFI/ATPL</div>
+          <p class="bp">A low-pressure system centred west of Norway is driving today's weather. Its circulation is drawing southerly 9-knot flow across the Baltic into central Sweden — classic warm sector advection. The QNH of 1011 hPa and the slack pressure gradient explain the light, steady winds.</p>
+          <p class="bp">The SCT014 BKN018 are <em>warm air advection stratus and stratocumulus</em>. Here's the mechanism: the southerly airflow crosses the Baltic Sea and picks up large amounts of water vapour over the open water. When that moist, relatively warm air flows over the cooler Swedish landmass, it is chilled from below. As surface temperature drops below the dew point of the incoming air, the moisture condenses — and because the air above is warmer than the surface, convection is suppressed. The result is a flat, stable, low stratus deck that sits and stays. With a T/D spread of just 1°C the air is essentially saturated at ground level — there is no lifting energy required for cloud to thicken or base to lower further.</p>
+          <p class="bp">Visibility is fine at 9999m but you are vertically squeezed at 1 400 ft. Marginal VFR — legally airworthy, operationally tight. Get airborne early, stay local, and land before noon as the TAF deteriorates from 1600Z onward.</p>
+        </div>
+        <div class="card">
+          <div class="ctitle">T/D Spread analysis</div>
+          <div class="spread-grid">
+            <div class="spread-item warn"><div class="spread-big">1°</div><div class="spread-lbl">Now</div></div>
+            <div class="spread-item warn"><div class="spread-big">&lt;1°</div><div class="spread-lbl">By 2100Z</div></div>
+            <div class="spread-item warn"><div class="spread-big">FOG</div><div class="spread-lbl">Risk tonight</div></div>
+          </div>
+          <p class="spread-note">1°C spread = saturated air at ground level. Windfinder data shows humidity rising to 95–99% by 2000Z with winds dropping to 4–5 kt. When winds fall light overnight, radiative cooling will bring surface temp to dew point and fog forms. BKN004 (400 ft) is already in the TAF from 0500Z tomorrow. Fog watch threshold: &lt;3°C. Fog warning territory: &lt;2°C. You are at 1°C.</p>
+        </div>
+        <div class="card">
+          <div class="ctitle">TAF timeline</div>
+          <div class="trow"><div class="ttime">0900–1100Z</div><div class="tdesc">170°/8kt · 9999m · -RA · SCT025 · ceiling 2 500 ft</div></div>
+          <div class="trow"><div class="ttime">1100–1400Z</div><div class="tdesc"><span class="tprob">PROB40</span>BKN014 — ceiling may drop to 1 400 ft</div></div>
+          <div class="trow"><div class="ttime">1600–1800Z</div><div class="tdesc"><span class="tprob">PROB40</span>4800m -RA BR BKN012 — marginal VMC</div></div>
+          <div class="trow"><div class="ttime">1800Z–0500Z</div><div class="tdesc"><span class="ttempo">TEMPO</span>2400m BR — fog patches, IMC risk</div></div>
+          <div class="trow"><div class="ttime">0500Z–0900Z ▸</div><div class="tdesc"><span class="ttempo">TEMPO</span>BKN004 — 400 ft ceiling, do not fly</div></div>
+        </div>
+      </div>
+      <div>
+        <div class="rwy-card">
+          <div class="rwy-title">Trosa Flygfält · RWY 12/30 · wind 9 kt / 190°</div>
+          <div class="rwy-canvas-wrap"><canvas id="rwy-eskn" width="250" height="250"></canvas></div>
+          <div class="rwy-stats">
+            <div class="rs"><div class="rs-label">Headwind</div><div class="rs-val c-green">3</div><div class="rs-unit">kt on RWY 12</div></div>
+            <div class="rs"><div class="rs-label">Crosswind</div><div class="rs-val c-amber">8</div><div class="rs-unit">kt from right</div></div>
+            <div class="rs"><div class="rs-label">Use RWY</div><div class="rs-val">12</div><div class="rs-unit">preferred</div></div>
+          </div>
+          <div class="rwy-verdict ok">RWY 12 · 8 kt crosswind · within limits</div>
+        </div>
+        <div class="swc-card">
+          <div class="swc-title">SWC Norden · Significant Weather Chart</div>
+          <a class="swc-link-btn" href="https://aro.lfv.se/Links/Link/ViewLink?TorLinkId=229&type=MET" target="_blank">↗ Open live SWC on LFV AROWeb</a>
+          <div class="swc-img-wrap" id="swc-eskn-wrap">
+            <img src="https://aro.lfv.se/tor/nswc2aro.gif" alt="SWC Norden"
+              onload="this.style.display='block';document.getElementById('swc-eskn-fb').style.display='none';"
+              onerror="this.style.display='none';document.getElementById('swc-eskn-fb').style.display='block';" />
+            <div class="swc-fallback" id="swc-eskn-fb">LFV blocks direct image loading.<br>Use the button above to view the chart.</div>
+          </div>
+          <div class="swc-note">Source: LFV AROWeb / Northavimet</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="outlook">
+      <div class="outlook-title">Outlook · Sunday 29 Mar 2026</div>
+      <div class="outlook-grid">
+        <div class="outlook-period">
+          <div class="op-label">Morning · 0000–1200Z</div>
+          <p class="op-text">Fog and low stratus dominate. TAF signals BKN004 from 0500Z — radiation fog forming as winds calm and humidity reaches 100%. The approaching low keeps the warm, moist southerly circulation in place. VFR not viable for the first half of Sunday. Expect OVC005–010 at best through the early morning. QNH continues falling — watch for 1006–1008 hPa at ESKN by dawn.</p>
+        </div>
+        <div class="outlook-period">
+          <div class="op-label">Afternoon &amp; evening · 1200–2400Z</div>
+          <p class="op-text">As the low centre approaches, the wind may freshen to 12–15 kt SSE and briefly mix out the fog, lifting bases to 800–1 200 ft — a short window of marginal VFR is possible mid-afternoon, but not guaranteed. The cold front arrives late Sunday evening, bringing a sharp wind veer to SW/W, heavier rain, and renewed low cloud. By Sunday night conditions at ESKN will be IMC. Do not plan any VFR flight Sunday without checking an updated TAF — conditions are highly variable around frontal passage.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════ ESSB ═══════ -->
+<div class="panel" id="panel-essb">
+  <div class="sbar">
+    <div>
+      <div class="sbar-icao">ESSB</div>
+      <div class="sbar-name">Stockholm Bromma</div>
+      <div class="sbar-coords">59°21'N 017°56'E · Elev 47 ft</div>
+    </div>
+    <div class="sbar-meta">
+      OBS 1020Z · TAF 0830Z · 28 Mar 2026<br>
+      <a href="https://aro.lfv.se/Links/Link/ViewLink?TorLinkId=314&type=MET" target="_blank">METAR</a> ·
+      <a href="https://aro.lfv.se/Links/Link/ViewLink?TorLinkId=315&type=MET" target="_blank">TAF</a> ·
+      <a href="https://aro.lfv.se/Links/Link/ViewLink?TorLinkId=229&type=MET" target="_blank">SWC</a>
+    </div>
+  </div>
+  <div class="main">
+    <div class="verdict marginal"><div class="vdot"></div><div class="vlabel">Marginal VFR</div><div class="vsub">— ceiling 1 800 ft · PROB40 BKN009 until 1400Z · TAF expires 1700Z</div></div>
+    <div class="stats">
+      <div class="stat"><div class="slabel">Wind</div><div class="wind-pair"><span class="ws">10</span><span class="wsep">/</span><span class="wd">180</span></div><div class="sunit">kt / °mag · var 160–220</div></div>
+      <div class="stat"><div class="slabel">Visibility</div><div class="sval c-green">9999</div><div class="sunit">metres</div></div>
+      <div class="stat"><div class="slabel">Ceiling</div><div class="sval c-amber">1 800</div><div class="sunit">ft SCT · BKN 6 200</div></div>
+      <div class="stat"><div class="slabel">Temp</div><div class="sval">6</div><div class="sunit">°C OAT</div></div>
+      <div class="stat"><div class="slabel">Dew Point</div><div class="sval c-green">1</div><div class="sunit">°C</div></div>
+      <div class="stat"><div class="slabel">QNH</div><div class="sval">1011</div><div class="sunit">hPa</div></div>
+      <div class="stat"><div class="slabel">Present Wx</div><div class="sval sm">NIL</div><div class="sunit">no precip</div></div>
+    </div>
+    <div class="raw"><div class="rtag">METAR</div>ESSB 281020Z 18010KT 160V220 9999 SCT018 BKN062 06/01 Q1011</div>
+    <div class="raw taf"><div class="rtag">TAF</div>ESSB 280830Z 2809/2817 19010KT 9999 BKN030 PROB40 2809/2814 BKN009</div>
+
+    <div class="grid-main">
+      <div>
+        <div class="card">
+          <div class="ctitle">Instructor briefing · CFI/ATPL</div>
+          <p class="bp">Same low, same southerly flow — but Bromma is sitting measurably better than Skavsta. SCT018 BKN062 gives you a scattered base at 1 800 ft and a broken layer at 6 200 ft. Temperature 6°C, dew point 1°C — a 5°C spread, which gives meaningful protection against fog formation.</p>
+          <p class="bp">The two cloud layers tell different stories. The SCT018 at 1 800 ft is the same <em>warm air advection stratus</em> as Skavsta — moist Baltic air condensing over the cooler land surface. But the BKN062 at 6 200 ft is a completely different formation: this is almost certainly <em>altostratus or altocumulus</em> sitting in the mid-troposphere, spread ahead of the approaching warm front. These mid-level sheets typically appear 200–400 km ahead of the surface frontal boundary, forming as the warm sector air rises gently along the frontal slope. Their presence tells you the synoptic deterioration is already underway aloft even if the surface picture still looks tolerable.</p>
+          <p class="bp">Wind variability of 160–220° reflects the slack gradient — the mean 180° keeps you near a headwind on RWY 12 at Trosa. The PROB40 of BKN009 (900 ft) in the TAF is the thing to watch — brief dips to near-IMC are possible until 1400Z.</p>
+        </div>
+        <div class="card">
+          <div class="ctitle">T/D Spread analysis</div>
+          <div class="spread-grid">
+            <div class="spread-item caution"><div class="spread-big">5°</div><div class="spread-lbl">Now</div></div>
+            <div class="spread-item caution"><div class="spread-big">3°</div><div class="spread-lbl">Tonight est.</div></div>
+            <div class="spread-item ok"><div class="spread-big">LOW</div><div class="spread-lbl">Fog risk now</div></div>
+          </div>
+          <p class="spread-note">Bromma's 5°C spread gives meaningful fog resistance compared to Skavsta's 1°C. Urban heat island effect and lower elevation (47 ft) also reduce radiative cooling. Spread will compress to ~2–3°C by Sunday morning as the low approaches — fog risk becomes real Sunday night into Monday. For today, this is a low-stratus situation, not a fog situation. Cloud base will trend lower through the afternoon but is unlikely to reach ground level before tonight.</p>
+        </div>
+        <div class="card">
+          <div class="ctitle">TAF timeline</div>
+          <div class="trow"><div class="ttime">0900–1700Z</div><div class="tdesc">190°/10kt · 9999m · BKN030 · ceiling 3 000 ft — flyable</div></div>
+          <div class="trow"><div class="ttime">0900–1400Z</div><div class="tdesc"><span class="tprob">PROB40</span>BKN009 — 900 ft ceiling possible, borderline IMC</div></div>
+          <div class="trow"><div class="ttime">1700Z ▸</div><div class="tdesc">TAF expires — use METAR and ESSA TAF for onward guidance</div></div>
+        </div>
+      </div>
+      <div>
+        <div class="rwy-card">
+          <div class="rwy-title">Trosa Flygfält · RWY 12/30 · wind 10 kt / 180°</div>
+          <div class="rwy-canvas-wrap"><canvas id="rwy-essb" width="250" height="250"></canvas></div>
+          <div class="rwy-stats">
+            <div class="rs"><div class="rs-label">Headwind</div><div class="rs-val c-green">5</div><div class="rs-unit">kt on RWY 12</div></div>
+            <div class="rs"><div class="rs-label">Crosswind</div><div class="rs-val c-amber">9</div><div class="rs-unit">kt from right</div></div>
+            <div class="rs"><div class="rs-label">Use RWY</div><div class="rs-val">12</div><div class="rs-unit">preferred</div></div>
+          </div>
+          <div class="rwy-verdict ok">RWY 12 · 9 kt crosswind · within limits</div>
+        </div>
+        <div class="swc-card">
+          <div class="swc-title">SWC Norden · Significant Weather Chart</div>
+          <a class="swc-link-btn" href="https://aro.lfv.se/Links/Link/ViewLink?TorLinkId=229&type=MET" target="_blank">↗ Open live SWC on LFV AROWeb</a>
+          <div class="swc-img-wrap" id="swc-essb-wrap">
+            <img src="https://aro.lfv.se/tor/nswc2aro.gif" alt="SWC Norden"
+              onload="this.style.display='block';document.getElementById('swc-essb-fb').style.display='none';"
+              onerror="this.style.display='none';document.getElementById('swc-essb-fb').style.display='block';" />
+            <div class="swc-fallback" id="swc-essb-fb">LFV blocks direct image loading.<br>Use the button above to view the chart.</div>
+          </div>
+          <div class="swc-note">Source: LFV AROWeb / Northavimet</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="outlook">
+      <div class="outlook-title">Outlook · Sunday 29 Mar 2026</div>
+      <div class="outlook-grid">
+        <div class="outlook-period">
+          <div class="op-label">Morning · 0000–1200Z</div>
+          <p class="op-text">Bromma's larger spread gives it fog resistance overnight, but expect low stratus BKN005–015 rather than ground fog, with bases 500–1 500 ft through early Sunday morning. QNH falling to 1005–1008 hPa by dawn. Wind backs from SSE to SE and slows to 6–8 kt. Some drizzle possible. Not a VFR morning — plan accordingly.</p>
+        </div>
+        <div class="outlook-period">
+          <div class="op-label">Afternoon &amp; evening · 1200–2400Z</div>
+          <p class="op-text">Warm front passes through Sweden Sunday afternoon — expect intensified low cloud and rain during frontal passage. Wind freshens 12–18 kt S/SSW which may briefly lift bases to BKN020–030, offering a marginal VFR window. Cold front arrives Sunday evening — sharp veer to WSW/W, heavier rain, low broken cloud. By Sunday night Bromma will likely be IMC or marginal at best. Spread compresses overnight — fog risk at Bromma becomes real Sunday night into Monday, particularly if skies partially clear after cold frontal passage. Check updated TAF before any Sunday or Monday flight.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  <div>WXBrief · ESKN / ESSB · Trosa RWY 12/30 · 28 Mar 2026 · LFV AROWeb · Windfinder</div>
+  <div>
+    <a href="https://aro.lfv.se/Links/Link/ViewLink?TorLinkId=314&type=MET" target="_blank">METAR</a> ·
+    <a href="https://aro.lfv.se/Links/Link/ViewLink?TorLinkId=315&type=MET" target="_blank">TAF</a> ·
+    <a href="https://aro.lfv.se/Links/Link/ViewLink?TorLinkId=229&type=MET" target="_blank">SWC</a> ·
+    <a href="https://www.windfinder.com/weatherforecast/skavasta_nykoping" target="_blank">Windfinder ESKN</a>
+  </div>
+</div>
+
+<script>
+function tick(){
+  const n=new Date();
+  const uz=n.getUTCHours().toString().padStart(2,'0')+':'+n.getUTCMinutes().toString().padStart(2,'0')+'Z';
+  document.getElementById('clock').textContent=n.toTimeString().slice(0,8)+' · '+uz;
+  document.getElementById('dateline').textContent=
+    n.toLocaleDateString('en-GB',{weekday:'long',year:'numeric',month:'long',day:'numeric'}).toUpperCase();
+}
+setInterval(tick,1000); tick();
+
+function showTab(id,el){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  el.classList.add('active');
+}
+
+function drawRwy(canvasId, windDeg, windKt, rwyHdg) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const cx = W/2, cy = H/2;
+  const R = W * 0.43;
+
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle = '#ede9e0';
+  ctx.fillRect(0,0,W,H);
+
+  // outer ring
+  ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2);
+  ctx.strokeStyle='rgba(28,26,22,0.2)'; ctx.lineWidth=1; ctx.stroke();
+
+  // degree ticks
+  for(let d=0;d<360;d+=10){
+    const rad=(d-90)*Math.PI/180;
+    const major=d%30===0;
+    const r1=major?R*0.87:R*0.92, r2=R;
+    ctx.beginPath();
+    ctx.moveTo(cx+r1*Math.cos(rad),cy+r1*Math.sin(rad));
+    ctx.lineTo(cx+r2*Math.cos(rad),cy+r2*Math.sin(rad));
+    ctx.strokeStyle=major?'rgba(28,26,22,0.4)':'rgba(28,26,22,0.15)';
+    ctx.lineWidth=major?1.5:0.75;
+    ctx.stroke();
+  }
+
+  // cardinals
+  const cards={0:'N',90:'E',180:'S',270:'W'};
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  for(const [d,lbl] of Object.entries(cards)){
+    const rad=(d-90)*Math.PI/180;
+    const lr=R*0.73;
+    ctx.font=d==0?'600 12px IBM Plex Mono,monospace':'500 11px IBM Plex Mono,monospace';
+    ctx.fillStyle=d==0?'#a85c08':'rgba(28,26,22,0.45)';
+    ctx.fillText(lbl, cx+lr*Math.cos(rad), cy+lr*Math.sin(rad));
+  }
+  // intercardinals
+  const icards={45:'NE',135:'SE',225:'SW',315:'NW'};
+  ctx.font='400 8px IBM Plex Mono,monospace';
+  for(const [d,lbl] of Object.entries(icards)){
+    const rad=(d-90)*Math.PI/180;
+    ctx.fillStyle='rgba(28,26,22,0.22)';
+    ctx.fillText(lbl, cx+R*0.73*Math.cos(rad), cy+R*0.73*Math.sin(rad));
+  }
+
+  // ── RUNWAY ─────────────────────────────────────────────────────
+  // RWY heading e.g. 120° → endpoint at bearing 120° from centre
+  // reciprocal 300° → other endpoint
+  // Use EXPLICIT endpoint math — no context rotation
+  const rwyEndR = R * 0.62;  // how far each end extends from centre
+  const rwyWidth = 11;        // width in pixels
+
+  const hdg1rad = (rwyHdg - 90) * Math.PI / 180;        // RWY 12 direction
+  const hdg2rad = (rwyHdg + 180 - 90) * Math.PI / 180;  // RWY 30 direction
+
+  // endpoints of runway centreline
+  const x1 = cx + rwyEndR * Math.cos(hdg1rad);  // RWY 12 end
+  const y1 = cy + rwyEndR * Math.sin(hdg1rad);
+  const x2 = cx + rwyEndR * Math.cos(hdg2rad);  // RWY 30 end
+  const y2 = cy + rwyEndR * Math.sin(hdg2rad);
+
+  // perpendicular vector for runway width
+  const dx = x1-x2, dy = y1-y2;
+  const len = Math.sqrt(dx*dx+dy*dy);
+  const px = (-dy/len)*(rwyWidth/2);
+  const py = (dx/len)*(rwyWidth/2);
+
+  // runway surface (filled quadrilateral)
+  ctx.beginPath();
+  ctx.moveTo(x1+px, y1+py);
+  ctx.lineTo(x1-px, y1-py);
+  ctx.lineTo(x2-px, y2-py);
+  ctx.lineTo(x2+px, y2+py);
+  ctx.closePath();
+  ctx.fillStyle='rgba(28,26,22,0.22)';
+  ctx.fill();
+  ctx.strokeStyle='rgba(28,26,22,0.35)';
+  ctx.lineWidth=0.5;
+  ctx.stroke();
+
+  // centreline dashes
+  ctx.beginPath();
+  ctx.moveTo(x2,y2); ctx.lineTo(x1,y1);
+  ctx.strokeStyle='rgba(245,242,235,0.8)';
+  ctx.lineWidth=1.2;
+  ctx.setLineDash([6,5]); ctx.stroke(); ctx.setLineDash([]);
+
+  // threshold bars
+  const thW = rwyWidth * 0.8;
+  // RWY 12 threshold
+  ctx.beginPath();
+  ctx.moveTo(x1+px*0.8, y1+py*0.8);
+  ctx.lineTo(x1-px*0.8, y1-py*0.8);
+  ctx.strokeStyle='rgba(28,26,22,0.5)'; ctx.lineWidth=2.5; ctx.stroke();
+  // RWY 30 threshold
+  ctx.beginPath();
+  ctx.moveTo(x2+px*0.8, y2+py*0.8);
+  ctx.lineTo(x2-px*0.8, y2-py*0.8);
+  ctx.stroke();
+
+  // runway number labels — just outside each end
+  const lblR = rwyEndR + 15;
+  ctx.font='600 11px IBM Plex Mono,monospace';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillStyle='#a85c08';
+  ctx.fillText(String(rwyHdg/10).padStart(2,'0'),
+    cx + lblR*Math.cos(hdg1rad),
+    cy + lblR*Math.sin(hdg1rad));
+  ctx.fillText(String(((rwyHdg+180)%360)/10).padStart(2,'0'),
+    cx + lblR*Math.cos(hdg2rad),
+    cy + lblR*Math.sin(hdg2rad));
+
+  // ── WIND ARROW ─────────────────────────────────────────────────
+  // Arrow comes FROM the wind direction bearing, points TOWARD centre
+  const windRad = (windDeg - 90) * Math.PI / 180;
+  const tailR = R * 0.97;  // tail near edge of compass
+  const tipR  = R * 0.28;  // tip near centre
+
+  const tx = cx + tailR*Math.cos(windRad);
+  const ty = cy + tailR*Math.sin(windRad);
+  const hx = cx + tipR*Math.cos(windRad);
+  const hy = cy + tipR*Math.sin(windRad);
+
+  ctx.beginPath(); ctx.moveTo(tx,ty); ctx.lineTo(hx,hy);
+  ctx.strokeStyle='#1a3f7a'; ctx.lineWidth=2.5; ctx.stroke();
+
+  // arrowhead
+  const adx=hx-tx, ady=hy-ty, al=Math.sqrt(adx*adx+ady*ady);
+  const aux=adx/al, auy=ady/al;
+  const apx=-auy, apy=aux;
+  const ahl=11, ahw=6;
+  ctx.beginPath();
+  ctx.moveTo(hx,hy);
+  ctx.lineTo(hx-ahl*aux+ahw*apx, hy-ahl*auy+ahw*apy);
+  ctx.lineTo(hx-ahl*aux-ahw*apx, hy-ahl*auy-ahw*apy);
+  ctx.closePath();
+  ctx.fillStyle='#1a3f7a'; ctx.fill();
+
+  // wind speed label beside tail
+  const perpOff = 13;
+  const lpx = -Math.sin(windRad)*perpOff;
+  const lpy =  Math.cos(windRad)*perpOff;
+  ctx.font='500 9px IBM Plex Mono,monospace';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillStyle='#1a3f7a';
+  ctx.fillText(windKt+'kt', tx+lpx, ty+lpy);
+
+  // centre dot
+  ctx.beginPath(); ctx.arc(cx,cy,3,0,Math.PI*2);
+  ctx.fillStyle='rgba(28,26,22,0.3)'; ctx.fill();
+}
+
+window.addEventListener('load', () => {
+  drawRwy('rwy-eskn', 190, 9,  120);
+  drawRwy('rwy-essb', 180, 10, 120);
+});
+</script>
+</body>
+</html>
